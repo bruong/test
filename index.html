@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Upgrader</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: #0b0b0e;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            background: #12121a;
+            border: 1px solid #222235;
+            border-radius: 16px;
+            padding: 40px;
+            width: 450px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.7);
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(168, 85, 247, 0.5);
+        }
+
+        /* Колесо апгрейда */
+        .wheel-container {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 30px;
+        }
+
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(#a855f7 0%, #a855f7 50%, #1c1c28 50%, #1c1c28 100%);
+            border: 6px solid #222235;
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.2);
+            transition: transform 4s cubic-bezier(0.1, 0.8, 0.1, 1);
+        }
+
+        /* Стрелка указателя */
+        .pointer {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            border-top: 20px solid #fff;
+            filter: drop-shadow(0 0 5px rgba(255,255,255,0.5));
+            z-index: 10;
+        }
+
+        /* Управление шансом */
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            color: #9ca3af;
+            margin-bottom: 10px;
+        }
+
+        .range-slider {
+            width: 100%;
+            accent-color: #a855f7;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .chance-display {
+            font-size: 32px;
+            font-weight: bold;
+            color: #a855f7;
+            text-shadow: 0 0 10px rgba(168, 85, 247, 0.4);
+        }
+
+        /* Кнопка */
+        .btn-upgrade {
+            background: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(168, 85, 247, 0.4);
+        }
+
+        .btn-upgrade:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(168, 85, 247, 0.6);
+        }
+
+        .btn-upgrade:disabled {
+            background: #2e2e3e;
+            color: #6b7280;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Окно результата */
+        .result {
+            margin-top: 25px;
+            font-size: 18px;
+            font-weight: 600;
+            min-height: 27px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .success { color: #22c55e; text-shadow: 0 0 10px rgba(34, 197, 94, 0.4); }
+        .fail { color: #ef4444; text-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Upgrade Item</h1>
+        
+        <div class="wheel-container">
+            <div class="pointer"></div>
+            <div class="wheel" id="wheel"></div>
+        </div>
+
+        <div class="input-group">
+            <label for="chanceSlider">Шанс успешного апгрейда</label>
+            <input type="range" id="chanceSlider" class="range-slider" min="1" max="100" value="50">
+            <div class="chance-display"><span id="chanceValue">50</span>%</div>
+        </div>
+
+        <button class="btn-upgrade" id="upgradeBtn">Испытать удачу</button>
+        <div class="result" id="resultText"></div>
+    </div>
+
+    <script>
+        const slider = document.getElementById('chanceSlider');
+        const chanceValue = document.getElementById('chanceValue');
+        const wheel = document.getElementById('wheel');
+        const upgradeBtn = document.getElementById('upgradeBtn');
+        const resultText = document.getElementById('resultText');
+
+        // Обновление колеса при изменении ползунка
+        function updateWheel() {
+            const chance = slider.value;
+            chanceValue.textContent = chance;
+            // Закрашиваем сектор: фиолетовый — выигрыш, темный — проигрыш
+            wheel.style.background = `conic-gradient(#a855f7 0%, #a855f7 ${chance}%, #1c1c28 ${chance}%, #1c1c28 100%)`;
+        }
+
+        slider.addEventListener('input', updateWheel);
+
+        // Логика клика
+        upgradeBtn.addEventListener('click', () => {
+            const chance = parseInt(slider.value);
+            
+            // Блокируем интерфейс во время кручения
+            upgradeBtn.disabled = true;
+            slider.disabled = true;
+            resultText.style.opacity = '0';
+
+            // Генерируем реальный исход (от 0 до 99.99)
+            const roll = Math.random() * 100;
+            const isSuccess = roll <= chance;
+
+            // Считаем угол для красивой анимации (минимум 4 полных оборота + точка исхода)
+            // 0 градусов на conic-gradient — это строго ВВЕРХ (12 часов)
+            // Колесо крутится по часовой стрелке, поэтому сектор выигрыша находится справа от стрелки
+            let targetDegree;
+            if (isSuccess) {
+                // Выигрыш: стрелка должна указать в фиолетовый сектор (от 0 до шанса)
+                // Переводим проценты в градусы: (процент / 100) * 360
+                const maxWinDegree = (chance / 100) * 360;
+                targetDegree = Math.random() * maxWinDegree;
+            } else {
+                // Проигрыш: стрелка указывает в темный сектор (от шанса до 360)
+                const minLoseDegree = (chance / 100) * 360;
+                targetDegree = minLoseDegree + (Math.random() * (360 - minLoseDegree));
+            }
+
+            // Так как крутится колесо, а не стрелка, крутить его нужно в противоположную сторону
+            const totalRotation = 1440 + (360 - targetDegree); 
+
+            wheel.style.transform = `rotate(${totalRotation}deg)`;
+
+            // Ждем окончания анимации (4 секунды)
+            setTimeout(() => {
+                resultText.style.opacity = '1';
+                if (isSuccess) {
+                    resultText.textContent = 'Успех! Предмет улучшен 🎉';
+                    resultText.className = 'result success';
+                } else {
+                    resultText.textContent = 'Неудача. Предмет сгорел 💔';
+                    resultText.className = 'result fail';
+                }
+
+                // Сбрасываем колесо в исходное положение без анимации для следующего раза
+                setTimeout(() => {
+                    wheel.style.transition = 'none';
+                    wheel.style.transform = `rotate(${360 - targetDegree}deg)`;
+                    // Возвращаем плавность
+                    setTimeout(() => {
+                        wheel.style.transition = 'transform 4s cubic-bezier(0.1, 0.8, 0.1, 1)';
+                        upgradeBtn.disabled = false;
+                        slider.disabled = false;
+                    }, 50);
+                }, 1000);
+
+            }, 4000);
+        });
+
+        // Инициализация при старте
+        updateWheel();
+    </script>
+</body>
+</html>
